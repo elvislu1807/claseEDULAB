@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El poder del Hook y la voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0D0D12;
+    --bg-elev:#17171F;
+    --bg-elev-2:#1F1F2A;
+    --text:#F2F0EA;
+    --text-dim:#A6A3B0;
+    --line:rgba(242,240,234,0.12);
+    --hook:#FF5470;
+    --impact:#FFC93C;
+    --curiosity:#B08CFF;
+    --voice:#12D6A0;
+    --accent: var(--hook);
+    font-size: 16px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:0.01em;
+    font-weight:400;
+    line-height:1.02;
+    margin:0;
+  }
+  p{line-height:1.55; color:var(--text-dim); max-width:62ch;}
+  button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- layout shell ---------- */
+  .app{display:flex; flex-direction:column; height:100vh; overflow:hidden;}
+
+  .topbar{
+    display:flex; align-items:center; gap:20px;
+    padding:14px 24px;
+    border-bottom:1px solid var(--line);
+    background:var(--bg-elev);
+    flex-wrap:wrap;
+  }
+  .brand{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1.25rem;
+    letter-spacing:0.03em;
+    white-space:nowrap;
+    color:var(--text);
+  }
+  .brand span{color:var(--accent); transition:color .3s;}
+
+  .progress{
+    display:flex; flex:1; gap:4px; min-width:220px;
+  }
+  .segment{
+    flex-grow:1;
+    height:8px;
+    border-radius:4px;
+    background:var(--bg-elev-2);
+    border:none;
+    cursor:pointer;
+    padding:0;
+    position:relative;
+    transition:transform .15s ease;
+  }
+  .segment:hover{transform:scaleY(1.4);}
+  .segment.current{background:var(--seg-color, var(--accent));}
+  .segment.done{background:var(--line);}
+
+  .timer{
+    display:flex; align-items:center; gap:10px;
+    background:var(--bg-elev-2);
+    border-radius:999px;
+    padding:6px 8px 6px 16px;
+    white-space:nowrap;
+  }
+  .timer-display{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1.3rem;
+    letter-spacing:0.05em;
+    min-width:3.4ch;
+    text-align:center;
+  }
+  .timer-btn{
+    width:30px; height:30px; border-radius:50%;
+    border:1px solid var(--line);
+    background:transparent; color:var(--text);
+    cursor:pointer; font-size:0.85rem;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s;
+  }
+  .timer-btn:hover{background:var(--bg);}
+
+  /* ---------- stage ---------- */
+  .stage-wrap{flex:1; overflow-y:auto; position:relative;}
+  .stage{
+    display:none;
+    max-width:900px;
+    margin:0 auto;
+    padding:40px 28px 80px;
+    --accent: var(--hook);
+  }
+  .stage.active{display:block; animation:rise .45s ease;}
+  @keyframes rise{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  .stage .kicker{
+    color:var(--accent);
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1rem;
+    letter-spacing:0.08em;
+    margin-bottom:6px;
+  }
+  .stage h2{
+    font-size:clamp(2.1rem, 4.5vw, 3.2rem);
+    margin-bottom:18px;
+    max-width:16ch;
+  }
+  .stage .lede{font-size:1.05rem; margin-bottom:28px;}
+
+  .card{
+    background:var(--bg-elev);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:12px 22px;
+    border-radius:999px;
+    border:1.5px solid var(--accent);
+    background:transparent;
+    color:var(--text);
+    font-weight:600; font-size:0.95rem;
+    cursor:pointer;
+    transition:background .18s, color .18s, transform .12s;
+  }
+  .btn:hover{background:var(--accent); color:#0D0D12; transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.ghost{border-color:var(--line);}
+  .btn.ghost:hover{background:var(--bg-elev-2); color:var(--text);}
+
+  /* ---------- section: intro ---------- */
+  .quote-reveal{
+    margin-top:10px;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(1.5rem,3.2vw,2.1rem);
+    color:var(--text);
+    max-width:20ch;
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .quote-reveal.shown{opacity:1; transform:translateY(0);}
+
+  .poll{display:flex; gap:14px; margin-top:26px; flex-wrap:wrap;}
+  .poll-option{flex:1; min-width:200px;}
+  .poll-btn{width:100%; text-align:left; padding:16px 18px;}
+  .poll-bar-track{height:8px; border-radius:4px; background:var(--bg-elev-2); margin-top:10px; overflow:hidden;}
+  .poll-bar-fill{height:100%; width:0%; background:var(--accent); transition:width .4s ease;}
+  .poll-count{font-size:0.85rem; color:var(--text-dim); margin-top:6px;}
+
+  /* ---------- section: hook cards ---------- */
+  .hook-grid{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:10px;
+  }
+  @media (max-width:640px){.hook-grid{grid-template-columns:1fr;}}
+  .flip-card{height:200px; perspective:1200px; cursor:pointer;}
+  .flip-card-inner{position:relative; width:100%; height:100%; transition:transform .55s; transform-style:preserve-3d;}
+  .flip-card.flipped .flip-card-inner{transform:rotateY(180deg);}
+  .flip-face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    border-radius:14px; padding:20px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    border:1px solid var(--line);
+  }
+  .flip-front{background:var(--bg-elev);}
+  .flip-back{background:var(--accent); color:#0D0D12; transform:rotateY(180deg); justify-content:center;}
+  .flip-front .tag{font-family:'Bebas Neue',sans-serif; letter-spacing:0.03em; font-size:1.3rem;}
+  .flip-front .hint{font-size:0.85rem; color:var(--text-dim);}
+  .flip-back p{color:#0D0D12; margin:0; font-weight:700; font-size:1.05rem;}
+
+  .row-actions{display:flex; gap:12px; margin-top:22px; flex-wrap:wrap;}
+  .flip-card.highlight .flip-card-inner{animation:pulseAccent .6s ease;}
+  @keyframes pulseAccent{ 0%{box-shadow:0 0 0 0 rgba(255,255,255,0);} 50%{box-shadow:0 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);} 100%{box-shadow:0 0 0 0 rgba(255,255,255,0);} }
+
+  /* ---------- section: impact words ---------- */
+  .chips{display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 28px;}
+  .chip{
+    padding:8px 16px; border-radius:999px;
+    border:1px solid var(--accent);
+    color:var(--accent); font-weight:700; font-size:0.85rem;
+    letter-spacing:0.02em; cursor:pointer; background:transparent;
+    transition:transform .15s ease, background .15s ease, color .15s ease;
+  }
+  .chip:hover, .chip.active{background:var(--accent); color:#0D0D12; transform:scale(1.06);}
+
+  .toggle-demo{margin-top:8px;}
+  .toggle-row{display:flex; align-items:center; gap:12px; margin-bottom:16px;}
+  .switch{position:relative; width:50px; height:28px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider-track{position:absolute; inset:0; background:var(--bg-elev-2); border-radius:999px; cursor:pointer; transition:background .2s;}
+  .slider-track::before{content:""; position:absolute; width:20px; height:20px; left:4px; top:4px; background:var(--text-dim); border-radius:50%; transition:transform .2s, background .2s;}
+  .switch input:checked + .slider-track{background:var(--accent);}
+  .switch input:checked + .slider-track::before{transform:translateX(22px); background:#0D0D12;}
+  .demo-line{font-size:1.3rem; font-weight:700; min-height:2.4em; display:flex; align-items:center;}
+
+  /* ---------- section: curiosity gap ---------- */
+  .gap-block{margin-bottom:26px;}
+  .gap-part{font-size:1.2rem; font-weight:600;}
+  .gap-second{
+    display:block; margin-top:8px; color:var(--accent);
+    opacity:0; max-height:0; overflow:hidden;
+    transition:opacity .5s ease;
+  }
+  .gap-second.shown{opacity:1; max-height:100px;}
+  .gap-block .btn{margin-top:12px;}
+
+  /* ---------- section: voice ---------- */
+  .voice-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px 28px; margin-top:8px;}
+  @media (max-width:640px){.voice-grid{grid-template-columns:1fr;}}
+  .voice-control label{display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:6px; color:var(--text-dim);}
+  .voice-control label b{color:var(--text); font-weight:700;}
+  .voice-control input[type=range]{
+    -webkit-appearance:none; width:100%; height:4px; border-radius:2px;
+    background:var(--bg-elev-2); outline:none;
+  }
+  .voice-control input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--accent); cursor:pointer; border:3px solid #0D0D12;
+  }
+  .voice-demo{
+    margin-top:30px; padding:26px; border-radius:14px;
+    background:var(--bg-elev); border:1px solid var(--line);
+    text-align:left;
+  }
+  #voiceDemoText{font-family:'Bebas Neue',sans-serif; letter-spacing:0.01em; transition:font-size .2s, letter-spacing .2s, color .2s;}
+  .voice-demo .cap{font-size:0.8rem; color:var(--text-dim); margin-top:14px;}
+
+  /* ---------- section: formula ---------- */
+  .formula-row{display:flex; gap:14px; flex-wrap:wrap; margin:18px 0 28px;}
+  .formula-btn{
+    flex:1; min-width:130px;
+    padding:20px 14px; text-align:center;
+    border-radius:14px; border:1.5px dashed var(--line);
+    background:var(--bg-elev); cursor:pointer;
+    transition:border-color .2s, transform .15s;
+  }
+  .formula-btn .emoji{font-size:1.8rem; display:block; margin-bottom:6px;}
+  .formula-btn .label{font-family:'Bebas Neue',sans-serif; font-size:1.05rem;}
+  .formula-btn.done{border-style:solid; border-color:var(--accent);}
+  .formula-btn:not(.done):hover{transform:translateY(-2px);}
+  .formula-build{
+    min-height:140px; padding:22px; border-radius:14px;
+    background:var(--bg-elev); border:1px solid var(--line);
+    display:flex; flex-direction:column; gap:10px; justify-content:center;
+  }
+  .build-line{opacity:0; transform:translateY(6px); transition:opacity .4s, transform .4s; font-size:1.15rem; font-weight:600;}
+  .build-line.shown{opacity:1; transform:translateY(0);}
+  .build-final{
+    margin-top:6px; font-family:'Bebas Neue',sans-serif; font-size:1.6rem;
+    color:var(--accent); opacity:0; transform:scale(.9); transition:opacity .4s, transform .4s;
+  }
+  .build-final.shown{opacity:1; transform:scale(1);}
+  .placeholder{color:var(--text-dim); font-size:0.95rem;}
+
+  /* ---------- section: activity ---------- */
+  .checklist{display:flex; flex-direction:column; gap:10px; margin:18px 0 8px;}
+  .checklist label{
+    display:flex; align-items:center; gap:12px;
+    padding:12px 16px; border-radius:10px;
+    background:var(--bg-elev); border:1px solid var(--line);
+    cursor:pointer; font-size:0.95rem;
+  }
+  .checklist input{width:18px; height:18px; accent-color:var(--accent);}
+  .fill-track{height:8px; border-radius:4px; background:var(--bg-elev-2); overflow:hidden; margin:16px 0 22px;}
+  .fill-bar{height:100%; width:0%; background:var(--accent); transition:width .35s ease;}
+  textarea{
+    width:100%; min-height:70px; resize:vertical;
+    background:var(--bg-elev); border:1px solid var(--line); border-radius:10px;
+    color:var(--text); font-family:inherit; font-size:1rem; padding:14px;
+    margin-bottom:16px;
+  }
+  .example-reveal{
+    margin-top:14px; padding:16px 18px; border-radius:10px;
+    background:var(--bg-elev-2); border-left:3px solid var(--accent);
+    opacity:0; max-height:0; overflow:hidden; transition:opacity .4s;
+  }
+  .example-reveal.shown{opacity:1; max-height:200px;}
+  .closing-card{
+    margin-top:34px; padding:28px; border-radius:16px;
+    background:linear-gradient(160deg, var(--bg-elev), var(--bg-elev-2));
+    border:1px solid var(--line);
+  }
+  .closing-card p{color:var(--text); font-size:1.15rem; max-width:52ch;}
+
+  /* ---------- footer nav ---------- */
+  .navbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 24px; border-top:1px solid var(--line);
+    background:var(--bg-elev);
+  }
+  .nav-btn{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 18px; border-radius:999px;
+    border:1px solid var(--line); background:transparent; color:var(--text);
+    cursor:pointer; font-weight:600; font-size:0.9rem;
+    transition:background .15s;
+  }
+  .nav-btn:hover:not(:disabled){background:var(--bg-elev-2);}
+  .nav-btn:disabled{opacity:0.3; cursor:not-allowed;}
+  .nav-index{font-size:0.85rem; color:var(--text-dim); letter-spacing:0.05em;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== barra superior: progreso + cronómetro ===== -->
+  <header class="topbar">
+    <div class="brand">Hook &amp; Voz <span id="brandDot">●</span></div>
+    <div class="progress" id="progress"></div>
+    <div class="timer">
+      <span class="timer-display" id="timerDisplay">20:00</span>
+      <button class="timer-btn" id="timerToggle" title="Iniciar / pausar" aria-label="Iniciar o pausar cronómetro">▶</button>
+      <button class="timer-btn" id="timerReset" title="Reiniciar" aria-label="Reiniciar cronómetro">↺</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+
+    <!-- 1. INTRO -->
+    <section class="stage active" data-accent="hook" data-duration="2">
+      <p class="kicker">1 · Para empezar</p>
+      <h2>¿Por qué unos videos nos hacen detener el scroll?</h2>
+      <p class="lede">La atención en redes sociales se decide en segundos. No solo importa qué decimos: importa cómo lo decimos, desde la primera palabra.</p>
+
+      <div class="card">
+        <p style="color:var(--text); margin:0 0 4px; font-weight:600;">Lánzale la pregunta al grupo:</p>
+        <p style="margin:0 0 14px;">¿Por qué creen que algunos videos nos hacen detenernos de inmediato y otros hacemos scroll sin terminarlos?</p>
+        <button class="btn" id="revealIntro">Mostrar la pregunta en grande</button>
+        <div class="quote-reveal" id="introQuote">"¿Qué hace que te quedes... o que sigas de largo?"</div>
+      </div>
+
+      <div class="poll">
+        <div class="poll-option">
+          <button class="btn poll-btn" data-vote="stay">Me quedo viendo</button>
+          <div class="poll-bar-track"><div class="poll-bar-fill" id="barStay"></div></div>
+          <div class="poll-count" id="countStay">0 votos</div>
+        </div>
+        <div class="poll-option">
+          <button class="btn poll-btn" data-vote="scroll">Hago scroll</button>
+          <div class="poll-bar-track"><div class="poll-bar-fill" id="barScroll"></div></div>
+          <div class="poll-count" id="countScroll">0 votos</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HOOK -->
+    <section class="stage" data-accent="hook" data-duration="4">
+      <p class="kicker">2 · El Hook</p>
+      <h2>El gancho que detiene el pulgar</h2>
+      <p class="lede">Un Hook es lo primero que ve o escucha la audiencia: su única función es que decidan quedarse. Toca cada tarjeta para ver el ejemplo.</p>
+
+      <div class="hook-grid" id="hookGrid">
+        <div class="flip-card" data-hook="0">
+          <div class="flip-card-inner">
+            <div class="flip-face flip-front">
+              <span class="tag">Hook con pregunta</span>
+              <span class="hint">Toca para ver el ejemplo →</span>
+            </div>
+            <div class="flip-face flip-back"><p>"¿Sabías que podrías estar perdiendo clientes por este error?"</p></div>
+          </div>
+        </div>
+        <div class="flip-card" data-hook="1">
+          <div class="flip-card-inner">
+            <div class="flip-face flip-front">
+              <span class="tag">Hook de sorpresa</span>
+              <span class="hint">Toca para ver el ejemplo →</span>
+            </div>
+            <div class="flip-face flip-back"><p>"Todo lo que sabes sobre marketing podría estar equivocado."</p></div>
+          </div>
+        </div>
+        <div class="flip-card" data-hook="2">
+          <div class="flip-card-inner">
+            <div class="flip-face flip-front">
+              <span class="tag">Hook de problema</span>
+              <span class="hint">Toca para ver el ejemplo →</span>
+            </div>
+            <div class="flip-face flip-back"><p>"Si tus videos tienen pocas vistas, probablemente estás haciendo esto mal."</p></div>
+          </div>
+        </div>
+        <div class="flip-card" data-hook="3">
+          <div class="flip-card-inner">
+            <div class="flip-face flip-front">
+              <span class="tag">Hook de curiosidad</span>
+              <span class="hint">Toca para ver el ejemplo →</span>
+            </div>
+            <div class="flip-face flip-back"><p>"Hay una razón por la que tus videos no retienen espectadores..."</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-actions">
+        <button class="btn ghost" id="randomHook">🎲 Elegir uno al azar para comentar</button>
+        <button class="btn ghost" id="resetHooks">Voltear todas de nuevo</button>
+      </div>
+    </section>
+
+    <!-- 3. PALABRAS DE IMPACTO -->
+    <section class="stage" data-accent="impact" data-duration="3">
+      <p class="kicker">3 · Palabras de impacto</p>
+      <h2>Palabras que transmiten urgencia</h2>
+      <p class="lede">Ayudan a comunicar urgencia, sorpresa o importancia. Pero la palabra sola no basta: también cuenta el énfasis con que se dice.</p>
+
+      <div class="chips" id="impactChips">
+        <button class="chip">ATENCIÓN</button>
+        <button class="chip">NUNCA</button>
+        <button class="chip">SECRETO</button>
+        <button class="chip">ERROR</button>
+        <button class="chip">NADIE</button>
+        <button class="chip">IMPORTANTE</button>
+        <button class="chip">ÚLTIMO</button>
+        <button class="chip">GRATIS</button>
+      </div>
+
+      <div class="card toggle-demo">
+        <div class="toggle-row">
+          <label class="switch">
+            <input type="checkbox" id="impactSwitch">
+            <span class="slider-track"></span>
+          </label>
+          <span id="toggleLabel" style="color:var(--text-dim); font-weight:600;">Sin palabra de impacto</span>
+        </div>
+        <div class="demo-line" id="impactDemo" style="color:var(--text-dim);">❌ Hoy hablaremos de un error en marketing.</div>
+      </div>
+    </section>
+
+    <!-- 4. BRECHA DE CURIOSIDAD -->
+    <section class="stage" data-accent="curiosity" data-duration="3">
+      <p class="kicker">4 · La brecha de curiosidad</p>
+      <h2>Dar justo lo suficiente</h2>
+      <p class="lede">Se abre una brecha: suficiente información para generar interés, sin revelar todo de inmediato. Pulsa "pausa" para completar cada ejemplo.</p>
+
+      <div class="gap-block card">
+        <p class="gap-part">"Hay un error que está haciendo que las personas abandonen tus videos..."</p>
+        <button class="btn" data-gap="1">⏸ Pausa</button>
+        <span class="gap-second" id="gap1">¿Cuál es ese error? — esa pregunta es exactamente lo que buscamos generar.</span>
+      </div>
+
+      <div class="gap-block card">
+        <p class="gap-part">"El problema de tus videos quizá no es el algoritmo..."</p>
+        <button class="btn" data-gap="2">⏸ Pausa</button>
+        <span class="gap-second" id="gap2">Es algo que haces durante los primeros cinco segundos.</span>
+      </div>
+    </section>
+
+    <!-- 5. MODULACIÓN DE VOZ -->
+    <section class="stage" data-accent="voice" data-duration="4">
+      <p class="kicker">5 · La modulación de voz</p>
+      <h2>La misma frase, seis maneras de decirla</h2>
+      <p class="lede">Mueve los controles y observa cómo cambia la sensación de la frase de ejemplo, aunque las palabras sean las mismas.</p>
+
+      <div class="voice-grid">
+        <div class="voice-control">
+          <label>Tono <b id="valTono">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlTono">
+        </div>
+        <div class="voice-control">
+          <label>Volumen <b id="valVolumen">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlVolumen">
+        </div>
+        <div class="voice-control">
+          <label>Velocidad <b id="valVelocidad">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlVelocidad">
+        </div>
+        <div class="voice-control">
+          <label>Pausas <b id="valPausas">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlPausas">
+        </div>
+        <div class="voice-control">
+          <label>Énfasis <b id="valEnfasis">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlEnfasis">
+        </div>
+        <div class="voice-control">
+          <label>Emoción <b id="valEmocion">Medio</b></label>
+          <input type="range" min="1" max="3" value="2" id="ctrlEmocion">
+        </div>
+      </div>
+
+      <div class="voice-demo">
+        <div id="voiceDemoText">Te voy a contar un secreto que nadie te dice sobre TikTok.</div>
+        <div class="cap">Frase de ejemplo — combina palabra de impacto, curiosidad y pausa.</div>
+      </div>
+    </section>
+
+    <!-- 6. FÓRMULA -->
+    <section class="stage" data-accent="hook" data-duration="2">
+      <p class="kicker">6 · Uniéndolo todo</p>
+      <h2>La fórmula de un Reel que retiene</h2>
+      <p class="lede">Toca los cuatro elementos en orden para construir un ejemplo completo frente al grupo.</p>
+
+      <div class="formula-row" id="formulaRow">
+        <button class="formula-btn" data-step="0"><span class="emoji">🎣</span><span class="label">HOOK</span></button>
+        <button class="formula-btn" data-step="1"><span class="emoji">💥</span><span class="label">IMPACTO</span></button>
+        <button class="formula-btn" data-step="2"><span class="emoji">🧠</span><span class="label">CURIOSIDAD</span></button>
+        <button class="formula-btn" data-step="3"><span class="emoji">🎙️</span><span class="label">VOZ</span></button>
+      </div>
+
+      <div class="formula-build" id="formulaBuild">
+        <span class="placeholder" id="formulaPlaceholder">El ejemplo se irá construyendo aquí...</span>
+        <div class="build-line" data-line="0">🎣 "¿Quieres saber por qué tus videos tienen pocas vistas?"</div>
+        <div class="build-line" data-line="1">💥 "¡NUNCA ignores este detalle!"</div>
+        <div class="build-line" data-line="2">🧠 "La mayoría piensa que el problema es el algoritmo..."</div>
+        <div class="build-line" data-line="3">🎙️ "Pero en realidad... el error empieza en los primeros segundos."</div>
+        <div class="build-final" id="formulaFinal">👀 Eso es atención ganada.</div>
+      </div>
+    </section>
+
+    <!-- 7. ACTIVIDAD Y CIERRE -->
+    <section class="stage" data-accent="curiosity" data-duration="2">
+      <p class="kicker">7 · Mini actividad y cierre</p>
+      <h2>Conviértela en un Hook</h2>
+      <p class="lede">Frase de partida: <em>"Hoy voy a hablar sobre cómo mejorar los videos."</em> Reescríbela usando los cuatro elementos.</p>
+
+      <textarea placeholder="Escribe aquí la versión del estudiante..." id="activityInput"></textarea>
+
+      <div class="checklist">
+        <label><input type="checkbox" data-check="1"> Incluye una pregunta</label>
+        <label><input type="checkbox" data-check="2"> Incluye una palabra de impacto</label>
+        <label><input type="checkbox" data-check="3"> Genera curiosidad</label>
+        <label><input type="checkbox" data-check="4"> Pensada para decirse con modulación de voz</label>
+      </div>
+      <div class="fill-track"><div class="fill-bar" id="fillBar"></div></div>
+
+      <button class="btn ghost" id="showExample">Ver un ejemplo resuelto</button>
+      <div class="example-reveal" id="exampleBox">
+        "¿Tus videos no consiguen vistas? ¡ATENCIÓN! Probablemente estás cometiendo un error que casi nadie nota..."
+      </div>
+
+      <div class="closing-card">
+        <p>En el contenido digital no solo importa tener algo interesante que decir. Primero hay que conseguir que alguien quiera escucharlo — con un buen Hook, palabras de impacto, curiosidad y, sobre todo, la forma en que usamos la voz.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ===== navegación inferior ===== -->
+  <footer class="navbar">
+    <button class="nav-btn" id="prevBtn">← Anterior</button>
+    <span class="nav-index" id="indexLabel">1 / 7</span>
+    <button class="nav-btn" id="nextBtn">Siguiente →</button>
+  </footer>
+
+</div>
+
+<script>
+  // ---------- colores por sección ----------
+  const accentMap = {
+    hook: getComputedStyle(document.documentElement).getPropertyValue('--hook').trim(),
+    impact: getComputedStyle(document.documentElement).getPropertyValue('--impact').trim(),
+    curiosity: getComputedStyle(document.documentElement).getPropertyValue('--curiosity').trim(),
+    voice: getComputedStyle(document.documentElement).getPropertyValue('--voice').trim()
+  };
+
+  // ---------- construir barra de progreso ----------
+  const stages = Array.from(document.querySelectorAll('.stage'));
+  const progressEl = document.getElementById('progress');
+  const totalMinutes = stages.reduce((sum, s) => sum + Number(s.dataset.duration), 0);
+
+  const segments = stages.map((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'segment';
+    btn.style.flexGrow = s.dataset.duration;
+    btn.title = `${i + 1}. ${s.dataset.duration} min`;
+    btn.style.setProperty('--seg-color', accentMap[s.dataset.accent]);
+    btn.addEventListener('click', () => showStage(i));
+    progressEl.appendChild(btn);
+    return btn;
+  });
+
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const indexLabel = document.getElementById('indexLabel');
+  const brandDot = document.getElementById('brandDot');
+
+  let current = 0;
+  function showStage(i) {
+    stages.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    segments.forEach((seg, idx) => {
+      seg.classList.toggle('current', idx === i);
+      seg.classList.toggle('done', idx < i);
+    });
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === stages.length - 1;
+    indexLabel.textContent = `${i + 1} / ${stages.length}`;
+    document.documentElement.style.setProperty('--accent', accentMap[stages[i].dataset.accent]);
+    brandDot.style.color = accentMap[stages[i].dataset.accent];
+    current = i;
+  }
+  prevBtn.addEventListener('click', () => showStage(Math.max(0, current - 1)));
+  nextBtn.addEventListener('click', () => showStage(Math.min(stages.length - 1, current + 1)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') nextBtn.click();
+    if (e.key === 'ArrowLeft') prevBtn.click();
+  });
+  showStage(0);
+
+  // ---------- cronómetro ----------
+  let totalSeconds = 20 * 60;
+  let timerInterval = null;
+  const timerDisplay = document.getElementById('timerDisplay');
+  const timerToggle = document.getElementById('timerToggle');
+  const timerReset = document.getElementById('timerReset');
+
+  function renderTimer() {
+    const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+    const s = (totalSeconds % 60).toString().padStart(2, '0');
+    timerDisplay.textContent = `${m}:${s}`;
+  }
+  timerToggle.addEventListener('click', () => {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerToggle.textContent = '▶';
+    } else {
+      timerToggle.textContent = '❚❚';
+      timerInterval = setInterval(() => {
+        if (totalSeconds <= 0) { clearInterval(timerInterval); timerInterval = null; timerToggle.textContent = '▶'; return; }
+        totalSeconds--;
+        renderTimer();
+      }, 1000);
+    }
+  });
+  timerReset.addEventListener('click', () => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerToggle.textContent = '▶';
+    totalSeconds = 20 * 60;
+    renderTimer();
+  });
+  renderTimer();
+
+  // ---------- sección 1: intro ----------
+  document.getElementById('revealIntro').addEventListener('click', () => {
+    document.getElementById('introQuote').classList.add('shown');
+  });
+  let votes = { stay: 0, scroll: 0 };
+  document.querySelectorAll('.poll-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      votes[btn.dataset.vote]++;
+      const total = votes.stay + votes.scroll;
+      document.getElementById('barStay').style.width = total ? `${(votes.stay / total) * 100}%` : '0%';
+      document.getElementById('barScroll').style.width = total ? `${(votes.scroll / total) * 100}%` : '0%';
+      document.getElementById('countStay').textContent = `${votes.stay} votos`;
+      document.getElementById('countScroll').textContent = `${votes.scroll} votos`;
+    });
+  });
+
+  // ---------- sección 2: hooks ----------
+  document.querySelectorAll('.flip-card').forEach(card => {
+    card.addEventListener('click', () => card.classList.toggle('flipped'));
+  });
+  document.getElementById('randomHook').addEventListener('click', () => {
+    const cards = document.querySelectorAll('.flip-card');
+    cards.forEach(c => c.classList.remove('highlight'));
+    const pick = cards[Math.floor(Math.random() * cards.length)];
+    pick.classList.add('flipped', 'highlight');
+    pick.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  document.getElementById('resetHooks').addEventListener('click', () => {
+    document.querySelectorAll('.flip-card').forEach(c => c.classList.remove('flipped', 'highlight'));
+  });
+
+  // ---------- sección 3: palabras de impacto ----------
+  document.querySelectorAll('#impactChips .chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('active'));
+  });
+  const impactSwitch = document.getElementById('impactSwitch');
+  const impactDemo = document.getElementById('impactDemo');
+  const toggleLabel = document.getElementById('toggleLabel');
+  impactSwitch.addEventListener('change', () => {
+    if (impactSwitch.checked) {
+      impactDemo.textContent = '🔥 ¡ATENCIÓN! Este error puede estar destruyendo tu contenido.';
+      impactDemo.style.color = 'var(--impact)';
+      toggleLabel.textContent = 'Con palabra de impacto';
+    } else {
+      impactDemo.textContent = '❌ Hoy hablaremos de un error en marketing.';
+      impactDemo.style.color = 'var(--text-dim)';
+      toggleLabel.textContent = 'Sin palabra de impacto';
+    }
+  });
+
+  // ---------- sección 4: brecha de curiosidad ----------
+  document.querySelectorAll('[data-gap]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(`gap${btn.dataset.gap}`).classList.add('shown');
+    });
+  });
+
+  // ---------- sección 5: modulación de voz ----------
+  const levelWords = { 1: 'Bajo', 2: 'Medio', 3: 'Alto' };
+  const demoText = document.getElementById('voiceDemoText');
+  const baseSentence = 'Te voy a contar un secreto que nadie te dice sobre TikTok.';
+
+  function updateVoiceLabel(id, outId) {
+    const val = document.getElementById(id).value;
+    document.getElementById(outId).textContent = levelWords[val];
+  }
+  function refreshVoiceDemo() {
+    const tono = +document.getElementById('ctrlTono').value;
+    const volumen = +document.getElementById('ctrlVolumen').value;
+    const velocidad = +document.getElementById('ctrlVelocidad').value;
+    const pausas = +document.getElementById('ctrlPausas').value;
+    const enfasis = +document.getElementById('ctrlEnfasis').value;
+    const emocion = +document.getElementById('ctrlEmocion').value;
+
+    const sizeMap = { 1: '1.1rem', 2: '1.5rem', 3: '2rem' };
+    const spacingMap = { 1: '0.06em', 2: '0.01em', 3: '-0.01em' };
+    const colorMap = { 1: '#8B8894', 2: 'var(--voice)', 3: '#FF9F5A' };
+    const weightMap = { 1: '400', 2: '600', 3: '800' };
+    const emojiMap = { 1: '', 2: ' 🙂', 3: ' 😲' };
+    const pauseDots = { 1: '', 2: '…', 3: '……' };
+
+    demoText.style.fontSize = sizeMap[volumen];
+    demoText.style.letterSpacing = spacingMap[velocidad];
+    demoText.style.color = colorMap[tono];
+    demoText.style.fontWeight = weightMap[enfasis];
+    demoText.textContent = `${baseSentence.replace('.', pauseDots[pausas] + '.')}${emojiMap[emocion]}`;
+  }
+  ['Tono','Volumen','Velocidad','Pausas','Enfasis','Emocion'].forEach(name => {
+    const input = document.getElementById(`ctrl${name}`);
+    input.addEventListener('input', () => {
+      updateVoiceLabel(`ctrl${name}`, `val${name}`);
+      refreshVoiceDemo();
+    });
+  });
+  refreshVoiceDemo();
+
+  // ---------- sección 6: fórmula ----------
+  const formulaSteps = document.querySelectorAll('.formula-btn');
+  const buildLines = document.querySelectorAll('.build-line');
+  const formulaFinal = document.getElementById('formulaFinal');
+  const formulaPlaceholder = document.getElementById('formulaPlaceholder');
+  let stepsDone = 0;
+
+  formulaSteps.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const step = Number(btn.dataset.step);
+      if (btn.classList.contains('done')) return;
+      if (step !== stepsDone) return; // orden obligatorio
+      btn.classList.add('done');
+      const line = document.querySelector(`.build-line[data-line="${step}"]`);
+      line.classList.add('shown');
+      formulaPlaceholder.style.display = 'none';
+      stepsDone++;
+      if (stepsDone === formulaSteps.length) {
+        setTimeout(() => formulaFinal.classList.add('shown'), 300);
+      }
+    });
+  });
+
+  // ---------- sección 7: actividad ----------
+  const checks = document.querySelectorAll('[data-check]');
+  const fillBar = document.getElementById('fillBar');
+  checks.forEach(chk => {
+    chk.addEventListener('change', () => {
+      const done = Array.from(checks).filter(c => c.checked).length;
+      fillBar.style.width = `${(done / checks.length) * 100}%`;
+    });
+  });
+  document.getElementById('showExample').addEventListener('click', () => {
+    document.getElementById('exampleBox').classList.toggle('shown');
+  });
+</script>
+</body>
+</html>
